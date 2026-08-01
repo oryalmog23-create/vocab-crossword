@@ -81,7 +81,7 @@ function ClueOverlayTag({ word, isActive, onSelect }: { word: PlacedWord; isActi
       dir="ltr"
       onClick={() => onSelect(word.id)}
       aria-label={`עבור להגדרה: ${word.entry.english}`}
-      className={`absolute z-10 flex items-center gap-0.5 whitespace-nowrap rounded px-1.5 py-1 text-[11px] font-medium leading-none border shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
+      className={`absolute z-10 flex max-w-[88px] items-center gap-0.5 rounded px-1.5 py-1 text-[11px] font-medium leading-none border shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
         isActive
           ? "bg-[var(--accent)] text-[var(--accent-foreground)] border-[var(--accent)]"
           : "bg-[var(--clue-bg)] text-[var(--clue-fg)] border-[var(--clue-border)] hover:brightness-95"
@@ -92,8 +92,10 @@ function ClueOverlayTag({ word, isActive, onSelect }: { word: PlacedWord; isActi
           : { left: "50%", bottom: "100%", transform: "translateX(-50%)" }
       }
     >
-      <span aria-hidden="true">{isAcross ? "←" : "↓"}</span>
-      <span>{word.entry.english}</span>
+      <span aria-hidden="true" className="shrink-0">
+        {isAcross ? "←" : "↓"}
+      </span>
+      <span className="min-w-0 truncate">{word.entry.english}</span>
     </button>
   );
 }
@@ -173,7 +175,7 @@ export function CrosswordGrid({
   return (
     <div
       className={`overflow-auto max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2 ${
-        isArrowStyle ? "pt-8 pr-8" : ""
+        isArrowStyle ? "pt-8 pr-[96px]" : ""
       }`}
     >
       <div
