@@ -1,36 +1,154 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# מתא"ם – תשבץ אוצר מילים
 
-## Getting Started
+אפליקציית Web ללימוד אוצר מילים באנגלית-פסיכולוגיה לקראת מבחן מתא"ם. בכל הרצה
+נוצר תשבץ אקראי חדש מתוך מאגר מילים, ובנוסף יש מצבי "תרגול מהיר" וכרטיסיות,
+עם סטטיסטיקות והתקדמות שנשמרות בדפדפן (localStorage) — ללא שרת, ללא התקנה.
 
-First, run the development server:
+## מה יש כאן
+
+- **תשבץ דינמי** — נבחרות מילים אקראיות מהמאגר (עם עדיפות למילים שטעיתם בהן /
+  לא תרגלתם זמן רב / חדשות), ונבנה מהן תשבץ עם כמה שיותר הצטלבויות.
+- **שני סוגי פאזל** על אותו לוח: **תשבץ** רגיל (מספור + רשימות "מאוזן"/"מאונך"
+  נפרדות), או **תשחץ** — ההגדרה מופיעה כתגית קטנה צמוד לתא שבו מתחילה כל תשובה,
+  עם חץ שמראה לאיזה כיוון למלא, בלי רשימה נפרדת. אפשר לבחור מסך הבית, ואפשר
+  גם להחליף בין השניים תוך כדי פתרון (כפתור בראש מסך התשבץ) בלי ליצור תשבץ חדש.
+- **3 רמות קושי** (קל / בינוני / קשה) שמשפיעות על בנק מילים, מספר רמזים ותזמון הבדיקה.
+- מספר מילים בתשבץ: 5/8/10/15 מוכנים מראש, או **מספר מותאם אישית** (עד 40 מילים).
+- **תרגול מהיר** — הקלדת תרגום לעברית למילה באנגלית, עם חזרה חכמה על מילים קשות.
+- **כרטיסיות** — ידעתי / כמעט / לא ידעתי.
+- **התקדמות וסטטיסטיקות** — אחוז הצלחה, מילים קשות, רצף ימי תרגול ועוד.
+- **מסך ניהול מילים** (`/admin`) — הדבקת/העלאת JSON, ולידציה, ייצוא, איפוס לברירת מחדל.
+- **PWA בסיסית** — ניתן להוסיף למסך הבית בטלפון.
+
+## הרצה מקומית
+
+דורש Node.js גרסה 20 ומעלה.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+פותחים את [http://localhost:3000](http://localhost:3000) בדפדפן.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+פקודות נוספות שימושיות:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint     # בדיקת קוד (ESLint)
+npx tsc --noEmit # בדיקת טיפוסים (TypeScript)
+npx vitest run   # הרצת הבדיקות האוטומטיות
+npm run build    # build לפרודקשן (כמו שיקרה ב-Vercel)
+```
 
-## Learn More
+## איך מזינים / מעדכנים את רשימת המילים
 
-To learn more about Next.js, take a look at the following resources:
+יש שתי דרכים:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 1. דרך מסך הניהול באתר (מומלץ)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+נכנסים ל-`/admin` באתר. שם אפשר:
 
-## Deploy on Vercel
+- להדביק רשימת מילים בפורמט JSON (ראו פורמט למטה) וללחוץ "טען מהטקסט שהודבק".
+- להעלות קובץ `.json` מהמחשב.
+- לראות כמה מילים נטענו בהצלחה, ואילו רשומות נדחו (ולמה).
+- לייצא את הרשימה הנוכחית לקובץ JSON (גיבוי, או כדי לערוך ולהעלות שוב).
+- לאפס בחזרה לרשימת ברירת המחדל שמגיעה עם האתר.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+השינוי נשמר ב-`localStorage` של הדפדפן שבו עשיתם את הפעולה — **הוא לא מסתנכרן אוטומטית
+בין מכשירים**. כדי שאותה רשימה תופיע גם אצל בת הזוג, יש להעביר לה את קובץ ה-JSON
+המיוצא (למשל בוואטסאפ/מייל) והיא תטען אותו במסך הניהול שלה, או שתערכו את
+`src/data/words.json` ותפרסו מחדש (אפשרות 2).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 2. עריכת קובץ ברירת המחדל בקוד
+
+כדי לשנות את המילים שכל מי שנכנס לאתר (בלי לגעת ב-`/admin`) יראה כברירת מחדל, עורכים את:
+
+```
+src/data/words.json
+```
+
+פורמט הקובץ:
+
+```json
+[
+  {
+    "english": "assessment",
+    "hebrew": ["הערכה", "אבחון"],
+    "category": "מתודולוגיה, סטטיסטיקה ומחקר",
+    "notes": "הערה קצרה, אופציונלי — לא חלק מהתשובה הנדרשת"
+  }
+]
+```
+
+- `english` — המילה/הביטוי באנגלית (חובה).
+- `hebrew` — מערך של תשובה אחת או יותר בעברית שכולן ייחשבו נכונות (חובה, לפחות אחת).
+- `category` — שם קטגוריה לסינון (חובה).
+- `notes` — הסבר קצר אופציונלי; **לעולם לא** נדרש מהמשתמשת להקליד אותו.
+
+מילים עם פורמט לא תקין (חסר `english`/`hebrew`, `hebrew` ריק וכו') פשוט נדחות בלי
+לקרוס את האתר, ומילים עם `english` כפול נשמרות רק לפי המופע הראשון — בין אם
+בקובץ ברירת המחדל ובין אם דרך מסך הניהול.
+
+לאחר עריכת הקובץ יש לפרוס מחדש (push ל-Git → Vercel יבנה אוטומטית, ראו למטה).
+
+## פריסה ל-Vercel
+
+1. יוצרים repository ב-GitHub ומעלים אליו את תיקיית `vocab-crossword` (git כבר מאותחל
+   בתיקייה הזו מרגע היצירה של הפרויקט).
+2. נכנסים ל-[vercel.com](https://vercel.com), מתחברים עם GitHub, ובוחרים "Add New… → Project".
+3. בוחרים את ה-repository. Vercel מזהה אוטומטית שזה פרויקט Next.js — אין צורך בשום
+   הגדרה ידנית (לא נדרשים משתני סביבה, מסדי נתונים או שירותים חיצוניים).
+4. לוחצים "Deploy". בסיום מקבלים קישור ציבורי (כמו `https://your-project.vercel.app`)
+   שאפשר לשלוח בוואטסאפ/מייל — פותחים אותו בכל דפדפן, בלי להתקין שום דבר.
+5. עדכון עתידי: כל push ל-branch הראשי מפעיל build ופריסה מחדש אוטומטית.
+
+## התקנה כאפליקציה במסך הבית (PWA)
+
+**iPhone (Safari):** פותחים את הקישור ← לוחצים על כפתור השיתוף (הריבוע עם החץ) ←
+"הוספה למסך הבית" ← "הוספה".
+
+**Android (Chrome):** פותחים את הקישור ← לוחצים על תפריט שלוש הנקודות ←
+"התקנת אפליקציה" / "הוספה למסך הבית".
+
+לאחר ההוספה האתר ייפתח כמו אפליקציה רגילה, עם אייקון משלה, בלי סרגל הכתובת של הדפדפן.
+
+## מגבלות ידועות
+
+- **אין סנכרון בין מכשירים.** כל ההתקדמות, הסטטיסטיקות ורשימת המילים המותאמת
+  (אם עודכנה) נשמרות רק ב-`localStorage` של הדפדפן הספציפי. הקוד בנוי כך שקל
+  להוסיף בעתיד ספק חיצוני (Supabase/Firebase) — ראו `src/lib/storage/storage.provider.ts`
+  ו-`src/lib/storage/index.ts`, שהם נקודת ההחלפה היחידה שתידרש.
+- **אין תמיכת Offline מלאה.** יש manifest ואייקונים ל-PWA (כך שאפשר להוסיף למסך
+  הבית), אך אין Service Worker שמאחסן את האתר לשימוש מלא ללא אינטרנט — זו החלטה
+  מכוונת כדי לא לסבך את היציבות (עדכון גרסה עלול "להיתקע" מאחורי Service Worker ישן).
+- **תשובות רב-מיליות בתשבץ מוצגות כמחרוזת רציפה אחת** (לדוגמה "בית ספר" ← "ביתספר"
+  בלוח, בלי תא חוסם באמצע) — כדי לשמור על חוויית מילוי פשוטה וברורה.
+- **המקלדת שנפתחת בטלפון תלויה בהגדרות המכשיר.** שדות הקלט מוגדרים לעברית
+  (`lang="he" dir="rtl"`), אך אי אפשר לאלץ מכשיר להציג מקלדת עברית אם היא לא
+  מותקנת בו — יש לוודא שיש מקלדת עברית מותקנת בטלפון.
+- **מספרי סופיות (ך/ם/ן/ף/ץ)** מנורמלים לצורתן הבסיסית לצורך השוואת תשובות
+  והצטלבויות בלוח, כדי למנוע בעיות כאשר אות סופית של מילה אחת חופפת לאות
+  רגילה של מילה מצטלבת.
+
+## פיתוח — מבנה הקוד
+
+```
+src/
+├── app/            מסכי Next.js (בית, תשבץ, תרגול מהיר, כרטיסיות, התקדמות, ניהול)
+├── components/      קומפוננטות React לפי תחום (crossword, practice, flashcards, progress, admin, ui, layout, home)
+├── hooks/           useWordBank, useSettings, useStats, useCrossword, usePracticeQueue
+├── lib/
+│   ├── words/       נרמול, השוואת תשובות, בחירה אקראית, ולידציית JSON
+│   ├── crossword/   מנוע בניית התשבץ (placement, scoring, numbering)
+│   ├── stats/        עדכון וקריאת סטטיסטיקות
+│   ├── srs/          אלגוריתם בחירת מילים לתרגול חוזר (spaced repetition)
+│   └── storage/      שכבת אחסון (כרגע localStorage בלבד; מוכנה להרחבה)
+├── data/words.json   מאגר המילים
+├── types/            טיפוסי TypeScript משותפים
+└── test/             בדיקות Vitest, במבנה מקביל ל-lib/
+```
+
+הבדיקות האוטומטיות (`npx vitest run`) מכסות בעיקר את הלוגיקה הקריטית: נרמול
+תשובות בעברית, השוואת תשובות מרובות, בחירה אקראית ללא כפילויות, בניית התשבץ
+(כולל מקרים שבהם לא ניתן לשלב את כל המילים), עדכון סטטיסטיקות, ואלגוריתם
+בחירת המילים הקשות.
