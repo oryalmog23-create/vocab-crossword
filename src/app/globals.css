@@ -16,9 +16,9 @@
   --error-border: #eaa4a2;
   --pending-bg: #fff8e1;
   --pending-border: #e8cf7a;
-  --clue-bg: #eaf0fb;
-  --clue-border: #b7c6e8;
-  --clue-fg: #1e2f52;
+  --clue-bg: #e2e2e2;
+  --clue-border: #9a9a9a;
+  --clue-fg: #17171c;
 }
 
 @theme inline {
@@ -50,9 +50,9 @@
     --error-border: #6b3231;
     --pending-bg: #332c14;
     --pending-border: #6b5a2c;
-    --clue-bg: #1c2748;
-    --clue-border: #3c4f82;
-    --clue-fg: #d3ddf7;
+    --clue-bg: #2b2b32;
+    --clue-border: #52525c;
+    --clue-fg: #e8e8ee;
   }
 }
 

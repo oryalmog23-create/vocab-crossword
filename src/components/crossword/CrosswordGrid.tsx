@@ -28,68 +28,49 @@ const STATUS_CLASSES: Record<CellStatus, string> = {
 // Arrow-style ("תשחץ") cells are bigger than the numbered style: clue text needs real
 // room, which a compact 30-40px crossword cell has no space for.
 const NUMBERED_CELL_TRACK = "minmax(30px, 40px)";
-const ARROW_CELL_TRACK = "minmax(52px, 62px)";
-
-const CHARS_PER_CELL = 7;
-const MAX_SPAN = 3;
-
-function neededSpan(text: string): number {
-  return Math.min(MAX_SPAN, Math.max(1, Math.ceil(text.length / CHARS_PER_CELL)));
-}
-
-function truncateClue(text: string, span: number, isAcross: boolean): string {
-  // Across boxes grow wider (more room per line); down boxes stay one column wide but
-  // grow taller, which fits more *wrapped* lines instead of more width per line.
-  const max = isAcross ? span * (CHARS_PER_CELL + 3) : span * (CHARS_PER_CELL + 6);
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
-
-interface ClueBox {
-  word: PlacedWord;
-  /** Top-left corner of the box, in original grid coordinates. */
-  row: number;
-  col: number;
-  span: number;
-}
+const ARROW_CELL_TRACK = "minmax(58px, 70px)";
 
 interface ClueCellButtonProps {
-  box: ClueBox;
-  isActive: boolean;
+  cellWords: PlacedWord[];
+  activeWordId: string | null;
   onSelect: (wordId: string) => void;
 }
 
-/** A clue rendered as its own dedicated (possibly multi-cell) box, reusing naturally
- * blocked cells next to the word's start — visually distinct from answer cells (its own
- * background tint) and sized to fit the full clue without overflowing. */
-function ClueCellButton({ box, isActive, onSelect }: ClueCellButtonProps) {
-  const { word, span } = box;
-  const isAcross = word.direction === "across";
-
+/** A single grid cell reused as a clue box: authentic arrowword style — plain gray box,
+ * a small inline arrow next to the clue text, and (when the same free cell sits next to
+ * two different word starts) two clues stacked with a thin divider instead of spanning
+ * extra cells. */
+function ClueCellButton({ cellWords, activeWordId, onSelect }: ClueCellButtonProps) {
   return (
-    <button
-      type="button"
-      lang="en"
-      dir="ltr"
-      onClick={() => onSelect(word.id)}
-      aria-label={`עבור להגדרה: ${word.entry.english}`}
-      style={{ gridRow: isAcross ? box.row + 1 : `${box.row + 1} / span ${span}`, gridColumn: isAcross ? `${box.col + 1} / span ${span}` : box.col + 1 }}
-      className={`w-full min-w-0 min-h-0 overflow-hidden flex flex-col items-center justify-center gap-0.5 rounded-[3px] border px-1 py-0.5 text-center leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
-        isActive
-          ? "bg-[var(--accent)] text-[var(--accent-foreground)] border-[var(--accent)]"
-          : "bg-[var(--clue-bg)] text-[var(--clue-fg)] border-[var(--clue-border)] hover:brightness-95"
-      }`}
-    >
-      <span aria-hidden="true" className="text-[10px] leading-none shrink-0">
-        {isAcross ? "←" : "↓"}
-      </span>
-      <span className="w-full min-w-0 text-[10px] font-medium leading-snug [overflow-wrap:anywhere]">
-        {truncateClue(word.entry.english, span, isAcross)}
-      </span>
-    </button>
+    <div className="flex h-full w-full flex-col divide-y divide-[var(--clue-border)] overflow-hidden border border-[var(--clue-border)] bg-[var(--clue-bg)]">
+      {cellWords.map((word) => {
+        const isAcross = word.direction === "across";
+        const isActive = word.id === activeWordId;
+        return (
+          <button
+            key={word.id}
+            type="button"
+            lang="en"
+            dir="ltr"
+            onClick={() => onSelect(word.id)}
+            aria-label={`עבור להגדרה: ${word.entry.english}`}
+            className={`flex min-h-0 min-w-0 flex-1 items-center justify-center gap-0.5 overflow-hidden px-0.5 text-center leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
+              isActive ? "bg-[var(--accent)] text-[var(--accent-foreground)]" : "text-[var(--clue-fg)] hover:brightness-95"
+            }`}
+          >
+            <span aria-hidden="true" className="shrink-0 text-[8px] leading-none">
+              {isAcross ? "←" : "↓"}
+            </span>
+            <span className="line-clamp-2 min-w-0 text-[8.5px] font-medium leading-[1.05] break-words">{word.entry.english}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-/** Fallback for a word whose natural neighboring cells weren't free: floats just outside its starting cell instead. */
+/** Fallback for a word whose natural neighboring cell wasn't free (or already holds two
+ * clues): floats just outside its starting cell instead. */
 function ClueOverlayTag({ word, isActive, onSelect }: { word: PlacedWord; isActive: boolean; onSelect: (wordId: string) => void }) {
   const isAcross = word.direction === "across";
 
@@ -112,7 +93,7 @@ function ClueOverlayTag({ word, isActive, onSelect }: { word: PlacedWord; isActi
       }
     >
       <span aria-hidden="true">{isAcross ? "←" : "↓"}</span>
-      <span>{truncateClue(word.entry.english, 1, isAcross)}</span>
+      <span>{word.entry.english}</span>
     </button>
   );
 }
@@ -150,19 +131,18 @@ export function CrosswordGrid({
     }
   }
 
-  // Arrow style ("תשחץ"): each word's clue is placed in the naturally blocked cell(s)
-  // right before its start — free grid space that already existed, so reusing it costs
-  // nothing. The box grows (spans extra blocked cells in that same direction) to fit
-  // longer clues without ever overflowing its own box. Only if no free neighbor exists
-  // at all (edge of the grid, or occupied by another word) does the clue fall back to a
-  // small tag floating just outside the starting cell.
-  const { clueCellOrigins, hiddenClueCells, overlayWords } = useMemo(() => {
-    const clueCellOrigins = new Map<string, ClueBox>();
-    const hiddenClueCells = new Set<string>();
+  // Arrow style ("תשחץ"): each word's clue is placed in the naturally blocked cell right
+  // before its start — free grid space that already existed, so reusing it costs nothing.
+  // A single cell can hold up to two clues stacked with a divider, matching real
+  // arrowword puzzles, when two different word starts share the same free neighbor. Only
+  // once a cell already holds two clues (or no free neighbor exists at all — edge of the
+  // grid, or occupied by another word) does a clue fall back to a small tag floating just
+  // outside its starting cell.
+  const { clueCells, overlayWords } = useMemo(() => {
+    const clueCells = new Map<string, PlacedWord[]>();
     const overlayWords = new Map<string, PlacedWord[]>();
-    if (!isArrowStyle) return { clueCellOrigins, hiddenClueCells, overlayWords };
+    if (!isArrowStyle) return { clueCells, overlayWords };
 
-    const claimed = new Set<string>();
     const orderedWords = [...grid.words].sort((a, b) => a.row - b.row || a.col - b.col);
 
     for (const word of orderedWords) {
@@ -171,40 +151,21 @@ export function CrosswordGrid({
       const originCol = isAcross ? word.col - 1 : word.col;
       const originKey = `${originRow},${originCol}`;
       const originInBounds = originRow >= 0 && originRow < grid.height && originCol >= 0 && originCol < grid.width;
-      const originFree = originInBounds && grid.cells[originRow][originCol].letter === null && !claimed.has(originKey);
+      const originFree = originInBounds && grid.cells[originRow][originCol].letter === null;
+      const existing = clueCells.get(originKey);
 
-      if (!originFree) {
-        const startKey = `${word.row},${word.col}`;
-        const list = overlayWords.get(startKey) ?? [];
-        list.push(word);
-        overlayWords.set(startKey, list);
+      if (originFree && (!existing || existing.length < 2)) {
+        clueCells.set(originKey, [...(existing ?? []), word]);
         continue;
       }
 
-      claimed.add(originKey);
-      let span = 1;
-      const desiredSpan = neededSpan(word.entry.english);
-
-      // Grow further in the same "before" direction while there's free, unclaimed space.
-      while (span < desiredSpan) {
-        const extRow = isAcross ? originRow : originRow - span;
-        const extCol = isAcross ? originCol - span : originCol;
-        const extInBounds = extRow >= 0 && extRow < grid.height && extCol >= 0 && extCol < grid.width;
-        const extKey = `${extRow},${extCol}`;
-        const extFree = extInBounds && grid.cells[extRow][extCol].letter === null && !claimed.has(extKey);
-        if (!extFree) break;
-        claimed.add(extKey);
-        hiddenClueCells.add(extKey);
-        span++;
-      }
-
-      // The box's top-left corner is the furthest cell reached (smallest row/col).
-      const boxRow = isAcross ? originRow : originRow - (span - 1);
-      const boxCol = isAcross ? originCol - (span - 1) : originCol;
-      clueCellOrigins.set(originKey, { word, row: boxRow, col: boxCol, span });
+      const startKey = `${word.row},${word.col}`;
+      const list = overlayWords.get(startKey) ?? [];
+      list.push(word);
+      overlayWords.set(startKey, list);
     }
 
-    return { clueCellOrigins, hiddenClueCells, overlayWords };
+    return { clueCells, overlayWords };
   }, [grid, isArrowStyle]);
 
   const cellTrack = isArrowStyle ? ARROW_CELL_TRACK : NUMBERED_CELL_TRACK;
@@ -231,12 +192,13 @@ export function CrosswordGrid({
             const gridPosition = { gridRow: row + 1, gridColumn: col + 1 };
 
             if (cell.letter === null) {
-              const clueBox = clueCellOrigins.get(key);
-              if (clueBox) {
-                return <ClueCellButton key={key} box={clueBox} isActive={clueBox.word.id === activeWordId} onSelect={onSelectWord} />;
-              }
-              if (hiddenClueCells.has(key)) {
-                return null;
+              const cellWords = clueCells.get(key);
+              if (cellWords) {
+                return (
+                  <div key={key} className="aspect-square" style={gridPosition}>
+                    <ClueCellButton cellWords={cellWords} activeWordId={activeWordId} onSelect={onSelectWord} />
+                  </div>
+                );
               }
               return <div key={key} aria-hidden className="aspect-square" style={gridPosition} />;
             }
@@ -284,7 +246,7 @@ export function CrosswordGrid({
                       onBackspace();
                     }
                   }}
-                  className={`w-full h-full text-center text-base sm:text-lg font-semibold rounded-[3px] border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
+                  className={`w-full h-full text-center text-base sm:text-lg font-semibold border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)] ${
                     STATUS_CLASSES[cellStatus]
                   } ${isActiveCell ? "ring-2 ring-[var(--accent)]" : isActiveWord ? "outline outline-1 outline-[var(--accent)]/40" : ""}`}
                 />
