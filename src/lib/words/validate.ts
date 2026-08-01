@@ -4,6 +4,7 @@ import type { LoadWordBankResult, WordBank, WordEntry } from "@/types/word";
 const wordEntrySchema = z.object({
   english: z.string().trim().min(1),
   hebrew: z.array(z.string().trim().min(1)).min(1),
+  crosswordAnswers: z.array(z.string().trim().min(1)).min(1).optional(),
   category: z.string().trim().min(1).default("כללי"),
   notes: z.string().trim().min(1).optional(),
 });
